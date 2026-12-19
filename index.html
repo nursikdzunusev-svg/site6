@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#081811">
+  <title>ТехноАкадемия — мастерская мехатроники</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="ic-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></symbol>
+  <symbol id="ic-skills" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="ic-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z"/></symbol>
+  <symbol id="ic-project" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></symbol>
+  <symbol id="ic-game" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r="1"/><circle cx="18.5" cy="13.5" r="1"/></symbol>
+  <symbol id="ic-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="ic-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></symbol>
+  <symbol id="ic-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="ic-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17.3 6.5 20.2l1.1-6.2L3 9.6l6.3-.9z"/></symbol>
+  <symbol id="ic-cap" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11.5V17c3 2.5 9 2.5 12 0v-5.5"/><path d="M22 9v6"/></symbol>
+  <symbol id="ic-rocket" viewBox="0 0 24 24"><path d="M5 15c-1 2-1 4-1 4s2 0 4-1"/><path d="M9 15l-3-3c1-6 5-9 11-10 1 6-1 10-7 11z"/><circle cx="14.5" cy="8.5" r="1.5"/></symbol>
+  <symbol id="ic-ai" viewBox="0 0 24 24"><path d="m12 3 1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+  <symbol id="ic-exam" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="m9 13 2 2 4-4"/></symbol>
+  <symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="ic-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="ic-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="ic-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3"/></symbol>
+  <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="ic-cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></symbol>
+  <symbol id="ic-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
+  <symbol id="ic-chip" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+  <symbol id="ic-circuit" viewBox="0 0 24 24"><path d="M4 6h6l3 6h7"/><circle cx="4" cy="6" r="1.6"/><circle cx="20" cy="12" r="1.6"/><path d="M4 18h5l3-6"/></symbol>
+  <symbol id="ic-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></symbol>
+  <symbol id="ic-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="ic-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="ic-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="ic-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="ic-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></symbol>
+  <symbol id="ic-fire" viewBox="0 0 24 24"><path d="M12 3c1 3 4 4 4 8a4 4 0 0 1-8 0c0-1 .5-2 1-3 0 2 1 3 2 3 0-3 1-5 1-8z"/></symbol>
+  <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></symbol>
+</svg>
+
+<!-- ================= AUTH SCREEN ================= -->
+<div id="authScreen" class="login-screen">
+  <div class="login-card">
+    <div class="logo-mark">Т<span>+</span></div>
+    <p class="overline">ОБРАЗОВАТЕЛЬНАЯ ПЛАТФОРМА</p>
+    <h1>ТехноАкадемия</h1>
+    <p class="muted">Изучай технологии. Создавай собственные проекты.</p>
+
+    <div class="login-tabs" role="tablist">
+      <button class="btn auth-switch-btn active" id="tabLogin" type="button" role="tab">Вход</button>
+      <button class="btn auth-switch-btn" id="tabRegister" type="button" role="tab">Регистрация</button>
+    </div>
+
+    <form id="loginForm" class="login-form" novalidate>
+      <label class="field">
+        <span>Имя и фамилия</span>
+        <input id="loginName" type="text" autocomplete="username" placeholder="Например, Нурсултан Джунушев">
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>Курс</span>
+          <select id="loginCourse" aria-label="Курс">
+            <option value="1">1 курс</option>
+            <option value="2">2 курс</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Подгруппа</span>
+          <select id="loginGroup" aria-label="Подгруппа">
+            <option value="1">Подгруппа 1</option>
+            <option value="2">Подгруппа 2</option>
+          </select>
+        </label>
+      </div>
+      <label class="field">
+        <span>Пароль</span>
+        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Твой пароль">
+      </label>
+      <p id="loginError" class="form-error hidden"></p>
+      <button class="btn btn-green full" type="submit">Войти <span>→</span></button>
+      <p class="login-hint">Первый раз на сайте? Открой «Регистрация».</p>
+    </form>
+
+    <form id="registerForm" class="login-form hidden" novalidate>
+      <label class="field">
+        <span>Имя и фамилия</span>
+        <input id="regName" type="text" autocomplete="name" placeholder="Например, Нурсултан Джунушев">
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>Курс</span>
+          <select id="regCourse" aria-label="Курс">
+            <option value="1">1 курс</option>
+            <option value="2">2 курс</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Подгруппа</span>
+          <select id="regGroup" aria-label="Подгруппа">
+            <option value="1">Подгруппа 1</option>
+            <option value="2">Подгруппа 2</option>
+          </select>
+        </label>
+      </div>
+      <div class="field-row">
+        <label class="field">
+          <span>Пароль</span>
+          <input id="regPassword" type="password" autocomplete="new-password" placeholder="Минимум 6 символов">
+        </label>
+        <label class="field">
+          <span>Повтори пароль</span>
+          <input id="regPassword2" type="password" autocomplete="new-password" placeholder="Ещё раз пароль">
+        </label>
+      </div>
+      <p class="login-note">В академии 2 курса, в каждом по 2 подгруппы. Выбери свои — от этого зависят рейтинг группы, домашние задания и уведомления мастера.</p>
+      <p id="regError" class="form-error hidden"></p>
+      <button class="btn btn-green full" type="submit">Зарегистрироваться <span>→</span></button>
+      <p class="login-hint">Уже есть аккаунт? Открой «Вход».</p>
+    </form>
+
+    <div class="login-master">
+      <button class="link-btn" id="masterLink" type="button">Вход для мастера</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" class="app hidden">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#home" id="brandLink" aria-label="ТехноАкадемия">
+      <span class="brand-icon">Т<span>+</span></span>
+      <span>Техно<span class="brand-light">Академия</span></span>
+    </a>
+
+      <div class="side-label">ОБУЧЕНИЕ</div>
+    <nav class="nav">
+      <button class="nav-link active" data-page="home"><span class="nav-icon">⌂</span>Главная</button>
+      <button class="nav-link" data-page="skills"><span class="nav-icon">▦</span>Карта навыков</button>
+      <button class="nav-link" data-page="library"><span class="nav-icon">▤</span>Библиотека</button>
+      <button class="nav-link" data-page="tracks"><span class="nav-icon">◈</span>Направления</button>
+    </nav>
+
+    <div class="side-label">ПРАКТИКА</div>
+    <nav class="nav">
+      <button class="nav-link" data-page="project"><span class="nav-icon">◇</span>Мои проекты</button>
+      <button class="nav-link" data-page="games"><span class="nav-icon">🎮</span>Найди неисправность</button>
+      <button class="nav-link" data-page="ai"><span class="nav-icon">✦</span>Код с ИИ</button>
+      <button class="nav-link" data-action="exam"><span class="nav-icon">✓</span>Проверка знаний</button>
+    </nav>
+
+    <div class="side-label">АККАУНТ</div>
+    <nav class="nav">
+      <button class="nav-link" data-page="profile"><span class="nav-icon">◉</span>Профиль</button>
+      <button class="nav-link teacher-nav hidden" data-page="teacher" id="teacherNavBtn"><span class="nav-icon">🎓</span>Успеваемость</button>
+    </nav>
+
+    <button class="nav-link logout-btn" id="logoutBtnSidebar" type="button"><span class="nav-icon">↪</span>Выйти из аккаунта</button>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Открыть меню">☰</button>
+      <div class="breadcrumb">ТехноАкадемия <span>/</span> <b id="crumb">Главная</b></div>
+
+      <div class="profile">
+        <button id="themeToggle" class="theme-btn" type="button" title="Сменить тему">🌙</button>
+        <button class="icon-btn student-only" id="notifBtn" type="button" aria-label="Уведомления">
+          <svg class="ic"><use href="#ic-bell"/></svg>
+          <span id="notifBadge" class="badge-dot hidden"></span>
+        </button>
+        <button class="avatar" id="avatarBtn" type="button" title="Профиль"><span id="avatarLetter">У</span></button>
+        <div class="profile-info"><b id="profileName">Ученик</b><small id="profileRole">Участник</small></div>
+        <button class="top-logout" id="logoutBtn" type="button" title="Выйти">Выйти ↪</button>
+      </div>
+
+      <div id="notifPanel" class="notif-panel hidden">
+        <div class="notif-head">
+          <b>Уведомления</b>
+          <button class="link-btn" id="notifReadAll" type="button">Прочитать все</button>
+        </div>
+        <div id="notifList" class="notif-list"></div>
+      </div>
+    </header>
+
+    <!-- ===== HOME ===== -->
+    <section class="page active" id="page-home">
+      <div id="homeHw" class="hw-banner hidden"></div>
+
+      <div class="welcome-banner">
+        <div class="banner-copy">
+          <p class="overline" id="heroHello">ТВОЯ ЦИФРОВАЯ МАСТЕРСКАЯ</p>
+          <h1 id="heroTitle">Создавай. Изучай.<br><span>Изобретай.</span></h1>
+          <p id="heroSub">Осваивай мехатронику шаг за шагом — от первых электрических цепей до собственных умных устройств.</p>
+          <button class="btn btn-light" id="heroContinue" type="button">Продолжить <span>→</span></button>
+        </div>
+        <div class="banner-art" aria-hidden="true">
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
+          <div class="chip"><span>TECH</span><b>⚙</b><small>LAB / 01</small></div>
+          <i class="spark s1">✦</i>
+          <i class="spark s2">✧</i>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div><p class="overline">ТВОЙ ПРОГРЕСС</p><h2>Продолжай обучение</h2></div>
+        <button class="text-btn" type="button" data-page="profile">Мой профиль →</button>
+      </div>
+      <div class="stats-row">
+        <article class="stat"><span class="stat-icon orange">▤</span><div><strong id="statRead">0</strong><small>материалов прочитано</small></div></article>
+        <article class="stat"><span class="stat-icon blue">▦</span><div><strong id="statSkills">0/13</strong><small>навыков сдано</small></div></article>
+        <article class="stat"><span class="stat-icon purple">✦</span><div><strong id="statPoints">0</strong><small>баллов</small></div></article>
+        <article class="stat"><span class="stat-icon green">◇</span><div><strong id="statProjects">0</strong><small>проектов выбрано</small></div></article>
+      </div>
+
+      <div class="section-head">
+        <div><p class="overline">БЫСТРЫЙ СТАРТ</p><h2>Практика и инструменты</h2></div>
+        <span class="subtle" id="quickLibCount">27 статей со схемами</span>
+      </div>
+      <div class="quick-grid">
+        <button class="quick-card" type="button" data-action="start">
+          <span class="quick-ic pink"><svg class="ic"><use href="#ic-rocket"/></svg></span>
+          <b>Я новичок</b>
+          <small>Что такое Arduino и как загрузить первую программу</small>
+        </button>
+        <button class="quick-card" type="button" data-page="project">
+          <span class="quick-ic green"><svg class="ic"><use href="#ic-project"/></svg></span>
+          <b>Мой проект</b>
+          <small>Какие навыки нужны твоему проекту</small>
+        </button>
+        <button class="quick-card" type="button" data-page="library">
+          <span class="quick-ic blue"><svg class="ic"><use href="#ic-book"/></svg></span>
+          <b>Библиотека</b>
+          <small>Статьи, схемы и разборы для практики</small>
+        </button>
+        <button class="quick-card" type="button" data-page="games">
+          <span class="quick-ic gold"><svg class="ic"><use href="#ic-game"/></svg></span>
+          <b>Найди неисправность</b>
+          <small>Игра: 25 поломок, рейтинг группы</small>
+        </button>
+        <button class="quick-card" type="button" data-page="ai">
+          <span class="quick-ic violet"><svg class="ic"><use href="#ic-ai"/></svg></span>
+          <b>Код с ИИ</b>
+          <small>Как просить ИИ написать код и искать ошибки</small>
+        </button>
+        <button class="quick-card" type="button" data-action="exam">
+          <span class="quick-ic rose"><svg class="ic"><use href="#ic-exam"/></svg></span>
+          <b>Мини-экзамен</b>
+          <small>Экзамен за 1 полугодие</small>
+        </button>
+      </div>
+
+      <div class="section-head">
+        <div><p class="overline">ВЫБЕРИ СВОЙ ПУТЬ</p><h2>Учебные направления</h2></div>
+        <button class="text-btn" type="button" data-page="tracks">Все направления →</button>
+      </div>
+      <div class="track-grid compact" id="homeTracks"></div>
+
+      <div class="section-head">
+        <div><p class="overline">КАРТА НАВЫКОВ</p><h2>Твой маршрут</h2></div>
+        <span class="subtle" id="courseMeta">1 курс · 1 полугодие</span>
+      </div>
+      <div class="skill-map" id="homeSkillMap"></div>
+      <p class="map-hint">Сдай тест навыка (4 из 5), и откроется следующий. «0» и «ИИ» открыты всегда.</p>
+
+      <div class="section-head">
+        <div><p class="overline">НАЧНИ С ЭТОГО</p><h2>Популярные материалы</h2></div>
+        <button class="text-btn" type="button" data-page="library">Вся библиотека →</button>
+      </div>
+      <div class="article-grid" id="featuredArticles"></div>
+    </section>
+
+    <!-- ===== SKILLS ===== -->
+    <section class="page" id="page-skills">
+      <div class="page-head">
+        <button class="back-link" type="button" data-page="home"><svg class="ic"><use href="#ic-back"/></svg>Главная</button>
+        <h1>Карта навыков</h1>
+        <p>13 навыков курса: от первой программы на Arduino до своего устройства. Открывай следующий навык, сдав тест предыдущего на 4 из 5.</p>
+      </div>
+      <div class="card progress-card">
+        <div class="progress-top">
+          <div><b id="skillsProgressTitle">Пройдено 0 из 13</b><small id="skillsProgressSub">Начни с навыка 0 — он открыт всегда</small></div>
+          <span class="level-badge student" id="skillsLevelBadge">Ученик</span>
+        </div>
+        <div class="progress-bar"><i id="skillsProgressBar"></i></div>
+        <div class="progress-next">
+          <span>Следующий шаг:</span>
+          <b id="skillsNextTitle">—</b>
+          <button class="btn btn-green btn-sm" id="skillsNextBtn" type="button">Открыть навык</button>
+        </div>
+      </div>
+      <div class="skill-map" id="skillsMap"></div>
+      <p class="map-hint">Сдай тест навыка (4 из 5), и откроется следующий. «0» и «ИИ» открыты всегда.</p>
+    </section>
+
+    <!-- ===== LIBRARY ===== -->
+    <section class="page" id="page-library">
+      <div class="page-head">
+        <button class="back-link" type="button" data-page="home"><svg class="ic"><use href="#ic-back"/></svg>Главная</button>
+        <p class="overline">ЗНАНИЯ ПОД РУКОЙ</p>
+        <h1 id="libTitle">Библиотека</h1>
+        <p id="libSub">Понятные статьи со схемами. Читай перед уроком или когда что-то непонятно.</p>
+      </div>
+      <div class="library-tools">
+        <div class="search-bar">
+          <svg class="ic"><use href="#ic-search"/></svg>
+          <input id="libSearch" type="search" placeholder="Найти тему: резистор, серво, макетка..." aria-label="Поиск по библиотеке">
+        </div>
+        <select id="libDifficulty" class="difficulty-select" aria-label="Уровень сложности">
+          <option value="all">Любой уровень</option>
+          <option value="1">Ученик · 1/5</option>
+          <option value="3">Любитель · 3/5</option>
+          <option value="5">Инженер · 5/5</option>
+        </select>
+      </div>
+      <div class="chips" id="libChips"></div>
+      <div class="article-grid" id="libGrid"></div>
+      <p class="empty hidden" id="libEmpty">По этому запросу ничего не найдено. Попробуй изменить формулировку.</p>
+    </section>
+
+    <!-- ===== ARTICLE READER ===== -->
+    <section class="page" id="page-article">
+      <button class="back-link" id="articleBack" type="button"><svg class="ic"><use href="#ic-back"/></svg>Назад в библиотеку</button>
+      <article class="reader card" id="articleReader"></article>
+    </section>
+
+    <!-- ===== TRACKS ===== -->
+    <section class="page" id="page-tracks">
+      <div class="page-head">
+        <button class="back-link" type="button" data-page="home"><svg class="ic"><use href="#ic-back"/></svg>Главная</button>
+        <p class="overline">ОТ ОСНОВ К ПРАКТИКЕ</p>
+        <h1>Учебные направления</h1>
+        <p>Выбери область, которая тебе интересна. В каждом разделе собраны теория, схемы и материалы для практики.</p>
+      </div>
+      <div class="track-grid" id="allTracks"></div>
+    </section>
+
+    <!-- ===== PROJECT ===== -->
+    <section class="page" id="page-project">
+      <div class="page-head">
+        <button class="back-link" type="button" data-page="home"><svg class="ic"><use href="#ic-back"/></svg>Главная</button>
+        <h1>Мой проект</h1>
+        <p>Опиши идею и отметь, какие навыки для неё нужны. Так видно, чему ещё стоит научиться, чтобы проект получился.</p>
+      </div>
+
+      <div class="project-layout">
+        <form class="card" id="projectForm" novalidate>
+          <h2>Новый проект</h2>
+          <label class="field">
+            <span>Название проекта</span>
+            <input id="projectName" type="text" placeholder="Например, умная теплица">
+          </label>
+          <label class="field">
+            <span>Краткое описание</span>
+            <textarea id="projectDesc" rows="3" placeholder="Что будет делать твой проект?"></textarea>
+          </label>
+          <div class="field">
+            <span>Какие навыки нужны</span>
+            <div class="skill-checks" id="projectSkillChecks"></div>
+          </div>
+          <p class="form-error hidden" id="projectError"></p>
+          <button class="btn btn-green full" type="submit">Добавить проект +</button>
+        </form>
+
+        <div>
+          <div class="section-head no-top">
+            <h2>Мой список</h2>
+            <span class="section-meta" id="projectCountMeta">0 проектов</span>
+          </div>
+          <div id="projectList" class="project-list"></div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>Рекомендуем тебе</h2>
+        <span class="section-meta" id="recommendationLevel">Проекты для твоего уровня</span>
+      </div>
+      <div class="idea-grid" id="ideaGrid"></div>
+    </section>
+
+    <!-- ===== GAMES ===== -->
+    <section class="page" id="page-games">
+      <div class="page-head">
+        <button class="back-link" type="button" data-page="home"><svg class="ic"><use href="#ic-back"/></svg>Главная</button>
+        <h1 class="with-ic"><svg class="ic title-ic violet-ic"><use href="#ic-game"/></svg>Найди неисправность</h1>
+      </div>
+
+      <div class="card game-intro" id="gameIntro">
+        <p class="game-lead">25 ситуаций из мастерской: Arduino, датчики, моторы, простые проекты. В каждой что-то не работает. Найди причину.</p>
+        <ul class="rules-list">
+          <li>Верный ответ: <b>100 очков</b> + до <b>50</b> за скорость.</li>
+          <li>Серия верных ответов подряд <svg class="ic inline-ic orange-ic"><use href="#ic-fire"/></svg> даёт бонус до <b>+50</b>.</li>
+          <li>На ответ 60 секунд. После ответа читай объяснение: так и учимся.</li>
+          <li>В рейтинг идёт твой лучший результат. Играть можно сколько угодно.</li>
+          <li>Честная игра: ушёл со страницы во время вопроса — ответ <b>не засчитан</b>, а у тебя в рейтинге появится метка.</li>
+        </ul>
+        <label class="check-line">
+          <input type="checkbox" id="ttsToggle">
+          <span>Читать вопросы и объяснения вслух</span>
+        </label>
+        <div class="game-start-row">
+          <button class="btn btn-green" id="startGameBtn" type="button">Начать игру →</button>
+          <span class="best-score" id="bestScoreLabel">Лучший результат: 0</span>
+        </div>
+      </div>
+
+      <div class="card game-stage hidden" id="gameStage">
+        <div class="game-top">
+          <div class="game-metric"><small>Очки</small><b id="gameScore">0</b></div>
+          <div class="game-metric"><small>Вопрос</small><b id="gameProgress">1 / 25</b></div>
+          <div class="game-metric"><small>Серия</small><b id="gameStreak">0</b></div>
+          <div class="game-metric right"><small>Время</small><b id="gameTimer">60</b></div>
+        </div>
+        <div class="timer-bar"><i id="timerBar"></i></div>
+        <div id="gameBody"></div>
+        <div class="game-foot">
+          <button class="link-btn" id="stopGameBtn" type="button">Завершить игру</button>
+        </div>
+      </div>
+
+      <div class="card board-card">
+        <div class="board-head">
+          <h2><svg class="ic title-ic gold-ic"><use href="#ic-trophy"/></svg>Рейтинг группы</h2>
+          <span class="section-meta" id="boardMeta">1 курс · Подгруппа 1</span>
+        </div>
+        <div id="gameBoard" class="board-list"></div>
+      </div>
+    </section>
+
+    <!-- ===== AI HELPER ===== -->
+    <section class="page" id="page-ai">
+      <div class="page-head">
+        <button class="back-link" type="button" data-page="home"><svg class="ic"><use href="#ic-back"/></svg>Главная</button>
+        <h1 class="with-ic"><svg class="ic title-ic violet-ic"><use href="#ic-ai"/></svg>Код с ИИ и поиск ошибок</h1>
+        <p>ИИ полезен, когда ты понимаешь, что делаешь. Готовые промпты помогут описать задачу так, чтобы получить рабочий код и разобраться в нём.</p>
+      </div>
+
+      <div class="ai-rules card">
+        <h2>4 правила работы с ИИ</h2>
+        <div class="ai-rules-grid">
+          <div><b>1. Указывай плату и пины</b><span>Arduino Uno, пин 9, кнопка на 7 с INPUT_PULLUP — так ответ будет точным.</span></div>
+          <div><b>2. Проси объяснить</b><span>Добавь «объясни каждую строку» — это превращает код в урок.</span></div>
+          <div><b>3. Проверяй на железе</b><span>ИИ может придумать несуществующий пин или библиотеку. Сверяйся с даташитом и библиотекой.</span></div>
+          <div><b>4. Меняй по одному</b><span>Не работает — вернись к последнему рабочему коду и меняй одну вещь за раз.</span></div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>Готовые промпты</h2>
+        <span class="section-meta">Нажми «Скопировать» и вставь в чат с ИИ</span>
+      </div>
+      <div class="ai-grid" id="aiGrid"></div>
+    </section>
+
+    <!-- ===== PROFILE ===== -->
+    <section class="page" id="page-profile">
+      <div class="profile-hero">
+        <div class="profile-hero-copy">
+          <p class="overline light">ПРОФИЛЬ</p>
+          <h1 id="profName">Ученик</h1>
+          <p id="profMeta">1 курс · подгруппа 1 · уровень Ученик · сдано навыков: 0</p>
+        </div>
+        <div class="profile-avatar-wrap">
+          <div class="profile-avatar" id="profAvatar"></div>
+          <div class="profile-avatar-actions">
+            <button class="btn btn-light btn-sm" id="avatarUploadBtn" type="button">Загрузить фото</button>
+            <input id="avatarInput" type="file" accept="image/*" hidden>
+            <button class="profile-remove-btn hidden" id="avatarRemoveBtn" type="button">Убрать фото</button>
+          </div>
+          <small class="profile-avatar-hint">Фото видят учителя и ученики в рейтинге</small>
+        </div>
+      </div>
+
+      <div class="profile-layout">
+        <form class="card pwd-card" id="pwdForm" novalidate>
+          <h2>Сменить пароль</h2>
+          <label class="field">
+            <span class="sr-only">Старый пароль</span>
+            <input id="pwdOld" type="password" autocomplete="current-password" placeholder="Старый пароль">
+          </label>
+          <label class="field">
+            <span class="sr-only">Новый пароль</span>
+            <input id="pwdNew" type="password" autocomplete="new-password" placeholder="Новый пароль (от 6 символов)">
+          </label>
+          <label class="field">
+            <span class="sr-only">Повтори новый пароль</span>
+            <input id="pwdRepeat" type="password" autocomplete="new-password" placeholder="Повтори новый пароль">
+          </label>
+          <p class="form-error hidden" id="pwdError"></p>
+          <p class="form-ok hidden" id="pwdOk"></p>
+          <button class="btn btn-green" type="submit">Сменить пароль</button>
+          <p class="hint">Забыл старый пароль? Попроси мастера сбросить его, потом придумай новый во вкладке «Регистрация».</p>
+        </form>
+
+        <div class="card profile-stats-card">
+          <h2>Мои результаты</h2>
+          <div class="profile-stats">
+            <div><b id="profPoints">0</b><small>баллов</small></div>
+            <div><b id="profSkills">0/13</b><small>навыков сдано</small></div>
+            <div><b id="profGrade">—</b><small>оценка за экзамен</small></div>
+            <div><b id="profGame">0</b><small>лучший результат игры</small></div>
+            <div><b id="profRead">0</b><small>статей прочитано</small></div>
+            <div><b id="profProjects">0</b><small>проектов в работе</small></div>
+          </div>
+          <div class="prof-level-line">
+            <span>Твой уровень:</span>
+            <span class="level-badge student" id="profLevelBadge">Ученик</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-outline" id="logoutBtn2" type="button">
+        <svg class="ic"><use href="#ic-logout"/></svg>Выйти из аккаунта
+      </button>
+    </section>
+
+    <!-- ===== TEACHER ===== -->
+    <section class="page" id="page-teacher">
+      <div class="page-head">
+        <p class="overline">ПАНЕЛЬ УПРАВЛЕНИЯ</p>
+        <h1>Мониторинг учеников</h1>
+        <p>Прогресс всех зарегистрированных учеников по курсам и подгруппам: навыки, баллы, оценка и лучший результат игры.</p>
+      </div>
+
+      <div class="filters-row card">
+        <label class="field">
+          <span>Курс</span>
+          <select id="teachCourse">
+            <option value="0">Все курсы</option>
+            <option value="1">1 курс</option>
+            <option value="2">2 курс</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Подгруппа</span>
+          <select id="teachGroup">
+            <option value="0">Все подгруппы</option>
+            <option value="1">Подгруппа 1</option>
+            <option value="2">Подгруппа 2</option>
+          </select>
+        </label>
+        <div class="teach-stats">
+          <div><b id="teachCount">0</b><small>учеников</small></div>
+          <div><b id="teachAvg">0</b><small>средний прогресс</small></div>
+          <div><b id="teachBest">0</b><small>лучший результат игры</small></div>
+        </div>
+      </div>
+
+      <div class="teach-columns">
+        <div class="card">
+          <h2>Выдать домашнее задание</h2>
+          <label class="field">
+            <span>Кому</span>
+            <select id="hwTarget"></select>
+          </label>
+          <label class="field">
+            <span>Что задано</span>
+            <input id="hwTitle" type="text" placeholder="Например, собрать схему светофора">
+          </label>
+          <label class="field">
+            <span>Сдать до</span>
+            <input id="hwDeadline" type="date">
+          </label>
+          <button class="btn btn-green full" id="assignHwBtn" type="button">Выдать ДЗ</button>
+        </div>
+
+        <div class="card">
+          <h2>Отправить уведомление</h2>
+          <label class="field">
+            <span>Кому</span>
+            <select id="newsTarget"></select>
+          </label>
+          <label class="field">
+            <span>Заголовок</span>
+            <input id="newsTitle" type="text" placeholder="Например, Важно!">
+          </label>
+          <label class="field">
+            <span>Текст сообщения</span>
+            <textarea id="newsText" rows="2" placeholder="Что нужно сообщить ученикам?"></textarea>
+          </label>
+          <button class="btn btn-green full" id="sendNewsBtn" type="button">Отправить</button>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>Ученики</h2>
+        <button class="btn btn-outline btn-sm" id="exportCsvBtn" type="button">Скачать оценки (Excel)</button>
+      </div>
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ученик</th>
+                <th>Курс</th>
+                <th>Подгруппа</th>
+                <th>Навыки</th>
+                <th>Баллы</th>
+                <th>Оценка</th>
+                <th>Игра</th>
+                <th>Последний вход</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="teacherDataBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>ТехноАкадемия <i>•</i> Учебная платформа по мехатронике</span>
+      <button class="link-btn student-only" id="appMasterLink" type="button">Вход для мастера</button>
+    </footer>
+  </main>
+</div>
+
+<!-- ================= MODALS ================= -->
+<div id="skillModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="skillModalTitle">
+  <div class="modal-card">
+    <button class="modal-close" id="skillModalClose" type="button" aria-label="Закрыть"><svg class="ic"><use href="#ic-close"/></svg></button>
+    <div id="skillModalBody"></div>
+  </div>
+</div>
+
+<div id="examModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="examTitle">
+  <div class="modal-card">
+    <button class="modal-close" id="examModalClose" type="button" aria-label="Закрыть"><svg class="ic"><use href="#ic-close"/></svg></button>
+    <div id="examModalBody"></div>
+  </div>
+</div>
+
+<div id="masterModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="masterTitle">
+  <div class="modal-card modal-sm">
+    <button class="modal-close" id="masterModalClose" type="button" aria-label="Закрыть"><svg class="ic"><use href="#ic-close"/></svg></button>
+    <p class="overline">ДЛЯ ПРЕПОДАВАТЕЛЯ</p>
+    <h2 id="masterTitle">Вход для мастера</h2>
+    <p class="modal-sub">Панель показывает прогресс учеников всех курсов и подгрупп.</p>
+    <form id="masterForm" novalidate>
+      <label class="field">
+        <span>Пароль мастера</span>
+        <input id="masterPassword" type="password" placeholder="Введите пароль" autocomplete="current-password">
+      </label>
+      <p class="form-error hidden" id="masterError"></p>
+      <button class="btn btn-green full" type="submit">Войти в панель</button>
+      <p class="hint">Демо-пароль: <code>master</code></p>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="script.js"></script>
+</body>
+</html>
