@@ -10,6 +10,10 @@
   const COURSE_NAMES = { 1: '1 курс', 2: '2 курс' };
   const GROUP_NAMES = { 1: 'Подгруппа 1', 2: 'Подгруппа 2' };
   const MASTER_PASSWORD = 'master';
+  const MASTER_EMAIL = window.MASTER_EMAIL || 'master@technoacademy.app';
+  const sb = (window.SUPABASE_URL && window.SUPABASE_ANON_KEY && window.supabase)
+    ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY)
+    : null;
 
   const SKILLS = [
     {
@@ -639,11 +643,11 @@
     toastTimer = setTimeout(() => { el.className = 'toast'; }, 3000);
   }
 
-  let users = store.get('mm_users', {});
+  let users = sb ? {} : store.get('mm_users', {});
   if (typeof users !== 'object' || users === null) users = {};
-  let news = store.get('mm_news', []);
+  let news = sb ? [] : store.get('mm_news', []);
   if (!Array.isArray(news)) news = [];
-  let hwList = store.get('mm_hw', []);
+  let hwList = sb ? [] : store.get('mm_hw', []);
   if (!Array.isArray(hwList)) hwList = [];
 
   const state = {
@@ -658,10 +662,115 @@
     activeSkill: null
   };
 
-  function saveUsers() { return store.set('mm_users', users); }
-  function saveNews() { return store.set('mm_news', news); }
-  function saveHw() { return store.set('mm_hw', hwList); }
-  function saveUser() { if (state.userKey && state.user) { users[state.userKey] = state.user; return saveUsers(); } return false; }
+  function saveUsers() { return sb ? true : store.set('mm_users', users); }
+  function saveNews() { return sb ? true : store.set('mm_news', news); }
+  function saveHw() { return sb ? true : store.set('mm_hw', hwList); }
+  function saveUser() {
+    if (!state.userKey || !state.user) return false;
+    users[state.userKey] = state.user;
+    if (!sb) return store.set('mm_users', users);
+    queueProfileSave(state.user);
+    return true;
+  }
+
+  function profileFromRow(row) {
+    if (!row) return null;
+    return normalizeUser({
+      id: row.id,
+      name: row.name,
+      course: Number(row.course),
+      group: Number(row.group_num),
+      role: row.role || 'student',
+      avatar: row.avatar || null,
+      progress: row.progress || {},
+      createdAt: row.created_at,
+      lastLogin: row.last_login
+    });
+  }
+
+  function toProfileRow(u) {
+    return {
+      name: u.name,
+      avatar: u.avatar || null,
+      progress: u.progress,
+      last_login: u.lastLogin || new Date().toISOString()
+    };
+  }
+
+  function hashKey(str, seed) {
+    let h = seed >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h.toString(36);
+  }
+
+  function studentEmail(name, course, group) {
+    const key = keyOf(name, course, group);
+    return `u${hashKey(key, 2166136261)}${hashKey(key, 5381)}@students.technoacademy.app`;
+  }
+
+  function authErrorMessage(err) {
+    const msg = String((err && err.message) || '');
+    if (/already registered|already been registered|already exists|unique/i.test(msg)) return 'Это имя уже зарегистрировано в выбранном курсе и подгруппе. Войди или укажи другое имя.';
+    if (/database error saving new user/i.test(msg)) return 'Не удалось создать аккаунт: возможно, это имя уже зарегистрировано в выбранном курсе и подгруппе.';
+    if (/invalid login credentials/i.test(msg)) return 'Неверный пароль. Забыл? Попроси мастера сбросить его.';
+    if (/email not confirmed/i.test(msg)) return 'В Supabase включено подтверждение email. Отключи его: Authentication → Providers → Email.';
+    if (/password should be/i.test(msg)) return 'Пароль должен быть не короче 6 символов.';
+    return msg || 'Ошибка базы данных. Попробуй ещё раз.';
+  }
+
+  async function fetchProfile(id) {
+    if (!sb) return null;
+    const { data, error } = await sb.from('profiles').select('*').eq('id', id).maybeSingle();
+    if (error) throw error;
+    return profileFromRow(data);
+  }
+
+  async function loadSupabaseContent() {
+    if (!sb) return;
+    const [newsRes, hwRes] = await Promise.all([
+      sb.from('news').select('*').order('at', { ascending: false }),
+      sb.from('homework').select('*').order('at', { ascending: false })
+    ]);
+    if (!newsRes.error && Array.isArray(newsRes.data)) news = newsRes.data;
+    if (!hwRes.error && Array.isArray(hwRes.data)) {
+      hwList = hwRes.data.map(h => ({ ...h, deadline: h.deadline || '' }));
+    }
+  }
+
+  async function loadSupabaseStudents() {
+    if (!sb) return;
+    const { data, error } = await sb.from('profiles').select('*').order('name', { ascending: true });
+    if (error) throw error;
+    const map = {};
+    (data || []).forEach(row => {
+      const p = profileFromRow(row);
+      if (p) map[p.id] = p;
+    });
+    users = map;
+  }
+
+  let profileSaveTimer = null;
+  let profileSaveUser = null;
+
+  function queueProfileSave(u) {
+    if (!sb || !u || !u.id) return;
+    profileSaveUser = u;
+    clearTimeout(profileSaveTimer);
+    profileSaveTimer = setTimeout(flushProfileSave, 150);
+  }
+
+  async function flushProfileSave() {
+    clearTimeout(profileSaveTimer);
+    profileSaveTimer = null;
+    const u = profileSaveUser;
+    profileSaveUser = null;
+    if (!sb || !u || !u.id) return;
+    const { error } = await sb.from('profiles').update(toProfileRow(u)).eq('id', u.id);
+    if (error) console.warn('Не удалось сохранить профиль:', error.message);
+  }
 
   function avatarSrc(u) {
     return u && typeof u.avatar === 'string' && u.avatar.startsWith('data:image/') ? u.avatar : '';
@@ -789,10 +898,11 @@
     if (login) $('#loginName').focus(); else $('#regName').focus();
   }
 
-  function enterApp(key) {
+  function enterApp(key, profile) {
     state.master = false;
     state.userKey = key;
-    state.user = normalizeUser(users[key]);
+    state.user = normalizeUser(profile || users[key]);
+    users[state.userKey] = state.user;
     state.user.lastLogin = new Date().toISOString();
     state.libCat = 'all';
     state.libDiff = 'all';
@@ -801,7 +911,7 @@
     const search = $('#libSearch');
     if (search) search.value = '';
     saveUser();
-    store.set('mm_session', { type: 'student', key });
+    if (!sb) store.set('mm_session', { type: 'student', key });
     $('#authScreen').classList.add('hidden');
     $('#app').classList.remove('hidden');
     document.body.classList.remove('master-mode');
@@ -813,7 +923,7 @@
     state.master = true;
     state.user = null;
     state.userKey = null;
-    store.set('mm_session', { type: 'master' });
+    if (!sb) store.set('mm_session', { type: 'master' });
     $('#authScreen').classList.add('hidden');
     $('#app').classList.remove('hidden');
     document.body.classList.add('master-mode');
@@ -821,9 +931,14 @@
     go('teacher');
   }
 
-  function logout() {
+  async function logout() {
     stopGame(false);
     closeAllModals();
+    if (sb) {
+      await flushProfileSave();
+      try { await sb.auth.signOut(); } catch (e) { /* ignore */ }
+      users = {};
+    }
     try { localStorage.removeItem('mm_session'); } catch (e) { /* ignore */ }
     state.user = null;
     state.userKey = null;
@@ -863,7 +978,7 @@
     $('#tabLogin').addEventListener('click', () => switchAuthTab('login'));
     $('#tabRegister').addEventListener('click', () => switchAuthTab('register'));
 
-    $('#loginForm').addEventListener('submit', (e) => {
+    $('#loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = $('#loginError');
       errEl.classList.add('hidden');
@@ -874,6 +989,23 @@
       const fail = (msg) => { errEl.textContent = msg; errEl.classList.remove('hidden'); };
       if (name.length < 2) return fail('Введи имя и фамилию, как при регистрации.');
       if (!pass) return fail('Введи пароль.');
+      if (sb) {
+        const email = studentEmail(name, course, group);
+        const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+        if (error) return fail(authErrorMessage(error));
+        try {
+          const profile = await fetchProfile(data.user.id);
+          if (!profile) return fail('Профиль не найден. Зарегистрируйся заново или обратись к мастеру.');
+          if (profile.role === 'master') {
+            await sb.auth.signOut();
+            return fail('Это аккаунт мастера. Войди через «Вход для мастера».');
+          }
+          enterApp(profile.id, profile);
+        } catch (err) {
+          return fail(authErrorMessage(err));
+        }
+        return;
+      }
       const key = keyOf(name, course, group);
       const found = users[key];
       if (!found) return fail('Аккаунт не найден. Проверь имя, курс и подгруппу или открой «Регистрация».');
@@ -881,7 +1013,7 @@
       enterApp(key);
     });
 
-    $('#registerForm').addEventListener('submit', (e) => {
+    $('#registerForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = $('#regError');
       errEl.classList.add('hidden');
@@ -897,6 +1029,33 @@
       if (!GROUP_NAMES[group]) return fail('Выбери подгруппу.');
       if (pass.length < 6) return fail('Пароль должен быть не короче 6 символов.');
       if (pass !== pass2) return fail('Пароли не совпадают.');
+      if (sb) {
+        const email = studentEmail(name, course, group);
+        try {
+          const { data, error } = await sb.auth.signUp({
+            email,
+            password: pass,
+            options: { data: { name, course, group } }
+          });
+          if (error) return fail(authErrorMessage(error));
+          if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+            return fail('Это имя уже зарегистрировано в выбранном курсе и подгруппе. Войди или укажи другое имя.');
+          }
+          if (!data.session) {
+            const { error: signErr } = await sb.auth.signInWithPassword({ email, password: pass });
+            if (signErr) return fail(authErrorMessage(signErr));
+          }
+          const { data: sessionData } = await sb.auth.getSession();
+          const uid = (sessionData.session && sessionData.session.user.id) || (data.user && data.user.id);
+          const profile = await fetchProfile(uid);
+          if (!profile) return fail('Не удалось создать профиль. Попробуй ещё раз.');
+          toast(`Добро пожаловать, ${name}! Ты зачислен: ${COURSE_NAMES[course]} · ${GROUP_NAMES[group]}`, 'ok');
+          enterApp(profile.id, profile);
+        } catch (err) {
+          return fail(authErrorMessage(err));
+        }
+        return;
+      }
       const key = keyOf(name, course, group);
       if (users[key]) return fail('Это имя уже зарегистрировано в выбранном курсе и подгруппе. Войди или укажи другое имя.');
       const now = new Date().toISOString();
@@ -1608,7 +1767,7 @@
   }
 
   function bindPasswordForm() {
-    $('#pwdForm').addEventListener('submit', (e) => {
+    $('#pwdForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!state.user) return;
       const errEl = $('#pwdError');
@@ -1619,12 +1778,22 @@
       const newPass = $('#pwdNew').value;
       const repeat = $('#pwdRepeat').value;
       const fail = (msg) => { errEl.textContent = msg; errEl.classList.remove('hidden'); };
-      if (state.user.pass !== encPass(oldPass)) return fail('Старый пароль неверный.');
       if (newPass.length < 6) return fail('Новый пароль должен быть не короче 6 символов.');
       if (newPass !== repeat) return fail('Новый пароль и повтор не совпадают.');
       if (newPass === oldPass) return fail('Новый пароль должен отличаться от старого.');
-      state.user.pass = encPass(newPass);
-      saveUser();
+      if (sb) {
+        const { data: userData } = await sb.auth.getUser();
+        const email = userData.user && userData.user.email;
+        if (!email) return fail('Сессия истекла. Войди заново.');
+        const { error: verifyErr } = await sb.auth.signInWithPassword({ email, password: oldPass });
+        if (verifyErr) return fail('Старый пароль неверный.');
+        const { error: updateErr } = await sb.auth.updateUser({ password: newPass });
+        if (updateErr) return fail(authErrorMessage(updateErr));
+      } else {
+        if (state.user.pass !== encPass(oldPass)) return fail('Старый пароль неверный.');
+        state.user.pass = encPass(newPass);
+        saveUser();
+      }
       okEl.textContent = 'Пароль изменён. Запомни его!';
       okEl.classList.remove('hidden');
       $('#pwdOld').value = '';
@@ -1961,7 +2130,7 @@
 
   function filteredStudents(tc, tg) {
     return Object.entries(users)
-      .filter(([, u]) => u && u.name)
+      .filter(([, u]) => u && u.name && u.role !== 'master')
       .filter(([, u]) => (!tc || Number(u.course) === tc) && (!tg || Number(u.group) === tg))
       .map(([key, u]) => ({ key, u }))
       .sort((a, b) => String(a.u.name).localeCompare(String(b.u.name), 'ru'));
@@ -2034,26 +2203,44 @@
     $('#teachGroup').addEventListener('change', renderTeacher);
     $('#exportCsvBtn').addEventListener('click', exportCSV);
 
-    $('#assignHwBtn').addEventListener('click', () => {
+    $('#assignHwBtn').addEventListener('click', async () => {
       const text = $('#hwTitle').value.trim();
       const target = $('#hwTarget').value;
       const deadline = $('#hwDeadline').value;
       if (text.length < 2) { toast('Напиши, что задано.', 'warn'); return; }
-      hwList.unshift({ id: 'hw' + Date.now(), target, text, deadline, at: new Date().toISOString() });
-      saveHw();
+      if (sb) {
+        const { data, error } = await sb.from('homework')
+          .insert({ target, text, deadline: deadline || null })
+          .select()
+          .single();
+        if (error) { toast('Не удалось выдать ДЗ: ' + error.message, 'warn'); return; }
+        hwList.unshift({ ...data, deadline: data.deadline || '' });
+      } else {
+        hwList.unshift({ id: 'hw' + Date.now(), target, text, deadline, at: new Date().toISOString() });
+        saveHw();
+      }
       $('#hwTitle').value = '';
       $('#hwDeadline').value = '';
       toast(`ДЗ выдано: ${targetLabel(target)}`, 'ok');
     });
 
-    $('#sendNewsBtn').addEventListener('click', () => {
+    $('#sendNewsBtn').addEventListener('click', async () => {
       const titleRaw = $('#newsTitle').value.trim();
       const text = $('#newsText').value.trim();
       const target = $('#newsTarget').value;
       if (text.length < 2) { toast('Напиши текст уведомления.', 'warn'); return; }
       const title = titleRaw || 'Сообщение от мастера';
-      news.unshift({ id: 'n' + Date.now(), target, title, text, at: new Date().toISOString() });
-      saveNews();
+      if (sb) {
+        const { data, error } = await sb.from('news')
+          .insert({ target, title, text })
+          .select()
+          .single();
+        if (error) { toast('Не удалось отправить уведомление: ' + error.message, 'warn'); return; }
+        news.unshift(data);
+      } else {
+        news.unshift({ id: 'n' + Date.now(), target, title, text, at: new Date().toISOString() });
+        saveNews();
+      }
       $('#newsTitle').value = '';
       $('#newsText').value = '';
       toast(`Уведомление отправлено: ${targetLabel(target)}`, 'ok');
@@ -2114,7 +2301,7 @@
   }
 
   function bindGlobal() {
-    document.addEventListener('click', (e) => {
+    document.addEventListener('click', async (e) => {
       const t = e.target;
       if (!(t instanceof Element)) return;
 
@@ -2219,7 +2406,16 @@
       const resetBtn = t.closest('[data-reset-key]');
       if (resetBtn) {
         const key = resetBtn.dataset.resetKey;
-        if (users[key]) {
+        if (sb) {
+          resetBtn.disabled = true;
+          const { error } = await sb.rpc('reset_student_password', { target_id: key });
+          resetBtn.disabled = false;
+          if (error) {
+            toast('Не удалось сбросить пароль: ' + error.message, 'warn');
+          } else {
+            toast(`Пароль ученика ${users[key] ? users[key].name : ''} сброшен на 123456`, 'ok');
+          }
+        } else if (users[key]) {
           users[key].pass = encPass('123456');
           saveUsers();
           toast(`Пароль ученика ${users[key].name} сброшен на 123456`, 'ok');
@@ -2287,15 +2483,32 @@
     $('#masterLink').addEventListener('click', openMasterModal);
     $('#appMasterLink').addEventListener('click', openMasterModal);
 
-    $('#masterForm').addEventListener('submit', (e) => {
+    $('#masterForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const val = $('#masterPassword').value;
       const err = $('#masterError');
-      if (val.trim() !== MASTER_PASSWORD) {
-        err.textContent = 'Неверный пароль мастера.';
-        err.classList.remove('hidden');
+      const fail = (msg) => { err.textContent = msg; err.classList.remove('hidden'); };
+      if (sb) {
+        const { data, error } = await sb.auth.signInWithPassword({ email: MASTER_EMAIL, password: val.trim() });
+        if (error) return fail('Неверный пароль мастера.');
+        try {
+          const profile = await fetchProfile(data.user.id);
+          if (!profile || profile.role !== 'master') {
+            await sb.auth.signOut();
+            return fail('У этого аккаунта нет прав мастера.');
+          }
+          await loadSupabaseStudents();
+          await loadSupabaseContent();
+          err.classList.add('hidden');
+          closeModal('#masterModal');
+          enterMaster();
+          toast('Панель мастера открыта', 'ok');
+        } catch (loadErr) {
+          return fail('Не удалось загрузить данные: ' + authErrorMessage(loadErr));
+        }
         return;
       }
+      if (val.trim() !== MASTER_PASSWORD) return fail('Неверный пароль мастера.');
       err.classList.add('hidden');
       closeModal('#masterModal');
       enterMaster();
@@ -2303,7 +2516,7 @@
     });
   }
 
-  function init() {
+  async function init() {
     bindAuth();
     bindPasswordForm();
     bindAvatarControls();
@@ -2311,6 +2524,27 @@
     bindTeacherControls();
     bindGameControls();
     bindGlobal();
+
+    if (sb) {
+      try { await loadSupabaseContent(); } catch (e) { console.warn(e); }
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        if (session) {
+          const profile = await fetchProfile(session.user.id);
+          if (profile && profile.role === 'master') {
+            await loadSupabaseStudents();
+            enterMaster();
+            return;
+          }
+          if (profile) { enterApp(profile.id, profile); return; }
+        }
+      } catch (e) {
+        console.warn(e);
+      }
+      showAuth();
+      switchAuthTab('login');
+      return;
+    }
 
     const sess = store.get('mm_session', null);
     if (sess && sess.type === 'master') { enterMaster(); return; }
