@@ -716,9 +716,18 @@
     if (/already registered|already been registered|already exists|unique/i.test(msg)) return 'Это имя уже зарегистрировано в выбранном курсе и подгруппе. Войди или укажи другое имя.';
     if (/database error saving new user/i.test(msg)) return 'Не удалось создать аккаунт: возможно, это имя уже зарегистрировано в выбранном курсе и подгруппе.';
     if (/invalid login credentials/i.test(msg)) return 'Неверный пароль. Забыл? Попроси мастера сбросить его.';
-    if (/email not confirmed/i.test(msg)) return 'В Supabase включено подтверждение email. Отключи его: Authentication → Providers → Email.';
+    if (/email not confirmed/i.test(msg)) return 'В Supabase включено подтверждение email. Отключи Confirm email: Authentication → Sign In / Providers → Email.';
+    if (/rate limit|too many requests/i.test(msg)) return 'Supabase пытается отправить письмо подтверждения и упёрся в лимит. Отключи Confirm email: Authentication → Sign In / Providers → Email.';
     if (/password should be/i.test(msg)) return 'Пароль должен быть не короче 6 символов.';
     return msg || 'Ошибка базы данных. Попробуй ещё раз.';
+  }
+
+  function masterErrorMessage(err) {
+    const msg = String((err && err.message) || '');
+    if (/invalid login credentials/i.test(msg)) return 'Неверный пароль или аккаунт мастера ещё не создан в Supabase: Authentication → Users → Add user.';
+    if (/email not confirmed/i.test(msg)) return 'Аккаунт мастера не подтверждён. В Supabase: Authentication → Users → подтверди пользователя.';
+    if (/rate limit|too many requests/i.test(msg)) return 'Слишком много попыток входа. Подожди немного и попробуй снова.';
+    return authErrorMessage(err);
   }
 
   async function fetchProfile(id) {
@@ -2490,7 +2499,7 @@
       const fail = (msg) => { err.textContent = msg; err.classList.remove('hidden'); };
       if (sb) {
         const { data, error } = await sb.auth.signInWithPassword({ email: MASTER_EMAIL, password: val.trim() });
-        if (error) return fail('Неверный пароль мастера.');
+        if (error) return fail(masterErrorMessage(error));
         try {
           const profile = await fetchProfile(data.user.id);
           if (!profile || profile.role !== 'master') {
