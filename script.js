@@ -706,15 +706,15 @@
     if (/already registered|already been registered|already exists|unique/i.test(msg)) return 'Это имя уже зарегистрировано в выбранном курсе и подгруппе. Войди или укажи другое имя.';
     if (/database error saving new user/i.test(msg)) return 'Не удалось создать аккаунт: возможно, это имя уже зарегистрировано в выбранном курсе и подгруппе.';
     if (/invalid login credentials/i.test(msg)) return 'Неверный пароль. Забыл? Попроси мастера сбросить его.';
-    if (/email not confirmed/i.test(msg)) return 'В Supabase включено подтверждение email. Отключи Confirm email: Authentication → Sign In / Providers → Email.';
-    if (/rate limit|too many requests/i.test(msg)) return 'Supabase пытается отправить письмо подтверждения и упёрся в лимит. Отключи Confirm email: Authentication → Sign In / Providers → Email.';
+    if (/email not confirmed/i.test(msg)) return 'Подтверждение email включено. Обратись к мастеру: он должен подтвердить аккаунт в Supabase (Authentication → Users).';
+    if (/rate limit|too many requests/i.test(msg)) return 'Слишком много попыток или писем. Подожди немного и попробуй снова; мастеру стоит проверить настройки Auth.';
     if (/password should be/i.test(msg)) return 'Пароль должен быть не короче 6 символов.';
     return msg || 'Ошибка базы данных. Попробуй ещё раз.';
   }
 
   function masterErrorMessage(err) {
     const msg = String((err && err.message) || '');
-    if (/invalid login credentials/i.test(msg)) return 'Неверный пароль или аккаунт мастера ещё не создан в Supabase: Authentication → Users → Add user.';
+    if (/invalid login credentials/i.test(msg)) return 'Неверный пароль или аккаунт мастера не создан в Supabase (Authentication → Users) либо ему не назначена роль master в profiles.';
     if (/email not confirmed/i.test(msg)) return 'Аккаунт мастера не подтверждён. В Supabase: Authentication → Users → подтверди пользователя.';
     if (/rate limit|too many requests/i.test(msg)) return 'Слишком много попыток входа. Подожди немного и попробуй снова.';
     return authErrorMessage(err);
@@ -877,7 +877,9 @@
   }
 
   function avatarSrc(u) {
-    return u && typeof u.avatar === 'string' && u.avatar.startsWith('data:image/') ? u.avatar : '';
+    const v = u && typeof u.avatar === 'string' ? u.avatar : '';
+    if (!v || v.length > 1000000) return '';
+    return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v) ? v : '';
   }
   function avatarHTML(u) {
     const src = avatarSrc(u);
@@ -909,7 +911,17 @@
       examBest: p.examBest == null ? null : Number(p.examBest),
       examGrade: p.examGrade == null ? null : Number(p.examGrade),
       read: Array.isArray(p.read) ? p.read : [],
-      projects: Array.isArray(p.projects) ? p.projects : [],
+      projects: Array.isArray(p.projects) ? p.projects
+        .filter(pr => pr && typeof pr === 'object')
+        .slice(0, 100)
+        .map(pr => ({
+          id: String(pr.id || ''),
+          name: String(pr.name || ''),
+          desc: String(pr.desc || ''),
+          skills: Array.isArray(pr.skills) ? pr.skills : [],
+          done: !!pr.done,
+          createdAt: pr.createdAt || null
+        })) : [],
       seenNews: p.seenNews || null,
       seenHw: p.seenHw || null,
       gameTainted: !!p.gameTainted
@@ -1684,12 +1696,12 @@
       return `<article class="project-item">
         <div class="project-top">
           <b>${esc(p.name)}</b>
-          <button class="icon-danger" type="button" data-proj-del="${p.id}" title="Удалить проект">${icon('trash')}Удалить</button>
+          <button class="icon-danger" type="button" data-proj-del="${esc(p.id)}" title="Удалить проект">${icon('trash')}Удалить</button>
         </div>
         ${p.desc ? `<p>${esc(p.desc)}</p>` : ''}
         ${skills ? `<div class="project-skills">${skills}</div>` : ''}
         <div class="project-actions">
-          <button class="status-btn ${p.done ? 'done' : ''}" type="button" data-proj-toggle="${p.id}">${p.done ? 'Готово' : 'В работе'}</button>
+          <button class="status-btn ${p.done ? 'done' : ''}" type="button" data-proj-toggle="${esc(p.id)}">${p.done ? 'Готово' : 'В работе'}</button>
           <small class="section-meta">создан ${esc(fmtDate(p.createdAt))}</small>
         </div>
       </article>`;
@@ -2504,12 +2516,14 @@
         if (!sb) { toast('Подключение к базе данных не настроено.', 'warn'); return; }
         const key = resetBtn.dataset.resetKey;
         resetBtn.disabled = true;
-        const { error } = await sb.rpc('reset_student_password', { target_id: key });
+        const { data: tempPass, error } = await sb.rpc('reset_student_password', { target_id: key });
         resetBtn.disabled = false;
         if (error) {
           toast('Не удалось сбросить пароль: ' + error.message, 'warn');
+        } else if (typeof tempPass === 'string' && tempPass.trim()) {
+          toast(`Пароль ученика ${users[key] ? users[key].name : ''} сброшен. Временный пароль: ${tempPass.trim()} — попроси сменить его после входа.`, 'ok');
         } else {
-          toast(`Пароль ученика ${users[key] ? users[key].name : ''} сброшен на 123456`, 'ok');
+          toast('Пароль сброшен. Попроси ученика войти и сразу сменить пароль в профиле.', 'ok');
         }
         return;
       }

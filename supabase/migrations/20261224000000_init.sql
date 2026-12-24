@@ -44,7 +44,8 @@ create table if not exists public.homework (
 create index if not exists homework_at_idx on public.homework (at desc);
 
 -- Автоматически создаёт профиль после регистрации в Supabase Auth.
--- Мастер определяется по служебному email из supabase-config.js.
+-- Публичная регистрация всегда создаёт ученика; роль master назначается
+-- вручную в SQL Editor после создания аккаунта мастера в Dashboard.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -58,7 +59,7 @@ begin
     coalesce(nullif(trim(new.raw_user_meta_data ->> 'name'), ''), 'Ученик'),
     coalesce(nullif(new.raw_user_meta_data ->> 'course', '')::smallint, 1),
     coalesce(nullif(new.raw_user_meta_data ->> 'group', '')::smallint, 1),
-    case when lower(coalesce(new.email, '')) = 'master@technoacademy.app' then 'master' else 'student' end
+    'student'
   )
   on conflict (id) do nothing;
   return new;
@@ -87,13 +88,16 @@ as $$
   );
 $$;
 
--- Сброс пароля ученика мастером (пароль становится 123456)
+-- Сброс пароля ученика мастером: возвращает случайный временный пароль.
+drop function if exists public.reset_student_password(uuid);
 create or replace function public.reset_student_password(target_id uuid)
-returns void
+returns text
 language plpgsql
 security definer
 set search_path = public, extensions, auth
 as $$
+declare
+  v_pass text;
 begin
   if not public.is_master() then
     raise exception 'Недостаточно прав' using errcode = '42501';
@@ -101,13 +105,15 @@ begin
   if exists (select 1 from public.profiles where id = target_id and role = 'master') then
     raise exception 'Нельзя сбросить пароль мастера' using errcode = '42501';
   end if;
+  v_pass := encode(gen_random_bytes(8), 'hex');
   update auth.users
-     set encrypted_password = crypt('123456', gen_salt('bf')),
+     set encrypted_password = crypt(v_pass, gen_salt('bf')),
          updated_at = now()
    where id = target_id;
   if not found then
     raise exception 'Ученик не найден';
   end if;
+  return v_pass;
 end;
 $$;
 
@@ -121,6 +127,20 @@ grant execute on function public.reset_student_password(uuid) to authenticated;
 alter table public.profiles enable row level security;
 alter table public.news enable row level security;
 alter table public.homework enable row level security;
+
+-- Ограничения на поля, которые пишет клиент.
+alter table public.profiles drop constraint if exists profiles_avatar_safe;
+alter table public.profiles add constraint profiles_avatar_safe
+  check (
+    avatar is null or (
+      char_length(avatar) <= 1000000
+      and avatar ~ '^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$'
+    )
+  );
+
+alter table public.profiles drop constraint if exists profiles_progress_safe;
+alter table public.profiles add constraint profiles_progress_safe
+  check (jsonb_typeof(progress) = 'object' and pg_column_size(progress) <= 200000);
 
 -- profiles: ученик видит и редактирует только свой профиль,
 -- мастер видит все профили (для панели успеваемости).
