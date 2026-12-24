@@ -721,7 +721,7 @@
   }
 
   const LOGIN_GUARD_KEY = 'mm_login_guard_v1';
-  const LOGIN_MAX_ATTEMPTS = 5;
+  const LOGIN_MAX_ATTEMPTS = 3;
   const LOGIN_LOCK_MS = 60 * 1000;
   const loginLockTimers = { student: null, master: null };
 
@@ -760,7 +760,8 @@
     if (!id) return { locked: false, remaining: 0, attemptsLeft: LOGIN_MAX_ATTEMPTS };
     const all = readLoginGuard();
     const now = Date.now();
-    const prev = all[id] && Number(all[id].lockedUntil) <= now ? { fails: 0 } : (all[id] || {});
+    const prevEntry = all[id] || {};
+    const prev = prevEntry.lockedUntil && Number(prevEntry.lockedUntil) <= now ? { fails: 0 } : prevEntry;
     const fails = Math.min((Number(prev.fails) || 0) + 1, LOGIN_MAX_ATTEMPTS);
     const locked = fails >= LOGIN_MAX_ATTEMPTS;
     all[id] = locked ? { fails: 0, lockedUntil: now + LOGIN_LOCK_MS } : { fails, lockedUntil: 0 };
