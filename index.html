@@ -647,12 +647,15 @@
     <p class="modal-sub">Панель показывает прогресс учеников всех курсов и подгрупп.</p>
     <form id="masterForm" novalidate>
       <label class="field">
+        <span>Email мастера</span>
+        <input id="masterEmail" type="email" placeholder="Email преподавателя" autocomplete="username">
+      </label>
+      <label class="field">
         <span>Пароль мастера</span>
         <input id="masterPassword" type="password" placeholder="Введите пароль" autocomplete="current-password">
       </label>
       <p class="form-error hidden" id="masterError"></p>
       <button class="btn btn-green full" type="submit">Войти в панель</button>
-      <p class="hint">Демо-пароль: <code>master</code></p>
     </form>
   </div>
 </div>

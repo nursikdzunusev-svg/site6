@@ -9,8 +9,6 @@
      ===================================================== */
   const COURSE_NAMES = { 1: '1 курс', 2: '2 курс' };
   const GROUP_NAMES = { 1: 'Подгруппа 1', 2: 'Подгруппа 2' };
-  const MASTER_PASSWORD = 'master';
-  const MASTER_EMAIL = window.MASTER_EMAIL || 'master@technoacademy.app';
   const sb = (window.SUPABASE_URL && window.SUPABASE_ANON_KEY && window.supabase)
     ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY)
     : null;
@@ -601,7 +599,6 @@
     set(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; } }
   };
 
-  const encPass = (p) => { try { return btoa(unescape(encodeURIComponent(p))); } catch (e) { return p; } };
   const normName = (s) => String(s || '').trim().replace(/\s+/g, ' ');
   const keyOf = (name, course, group) => `${normName(name).toLowerCase()}|${course}|${group}`;
   const initial = (name) => (String(name || '').trim()[0] || 'У').toUpperCase();
@@ -643,12 +640,9 @@
     toastTimer = setTimeout(() => { el.className = 'toast'; }, 3000);
   }
 
-  let users = sb ? {} : store.get('mm_users', {});
-  if (typeof users !== 'object' || users === null) users = {};
-  let news = sb ? [] : store.get('mm_news', []);
-  if (!Array.isArray(news)) news = [];
-  let hwList = sb ? [] : store.get('mm_hw', []);
-  if (!Array.isArray(hwList)) hwList = [];
+  let users = {};
+  let news = [];
+  let hwList = [];
 
   const state = {
     userKey: null,
@@ -662,13 +656,9 @@
     activeSkill: null
   };
 
-  function saveUsers() { return sb ? true : store.set('mm_users', users); }
-  function saveNews() { return sb ? true : store.set('mm_news', news); }
-  function saveHw() { return sb ? true : store.set('mm_hw', hwList); }
   function saveUser() {
     if (!state.userKey || !state.user) return false;
     users[state.userKey] = state.user;
-    if (!sb) return store.set('mm_users', users);
     queueProfileSave(state.user);
     return true;
   }
@@ -728,6 +718,110 @@
     if (/email not confirmed/i.test(msg)) return 'Аккаунт мастера не подтверждён. В Supabase: Authentication → Users → подтверди пользователя.';
     if (/rate limit|too many requests/i.test(msg)) return 'Слишком много попыток входа. Подожди немного и попробуй снова.';
     return authErrorMessage(err);
+  }
+
+  const LOGIN_GUARD_KEY = 'mm_login_guard_v1';
+  const LOGIN_MAX_ATTEMPTS = 5;
+  const LOGIN_LOCK_MS = 60 * 1000;
+  const loginLockTimers = { student: null, master: null };
+
+  function readLoginGuard() {
+    try {
+      const raw = localStorage.getItem(LOGIN_GUARD_KEY);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === 'object' ? data : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function writeLoginGuard(data) {
+    try { localStorage.setItem(LOGIN_GUARD_KEY, JSON.stringify(data)); } catch (e) { /* ignore */ }
+  }
+
+  function accountGuardKey(scope, raw) {
+    const value = String(raw || '').trim().toLowerCase();
+    return `${scope}:${hashKey(value, 2166136261)}:${hashKey(value, 5381)}`;
+  }
+
+  function loginLockRemaining(id) {
+    if (!id) return 0;
+    const all = readLoginGuard();
+    const entry = all[id];
+    if (!entry || !entry.lockedUntil) return 0;
+    const remaining = Number(entry.lockedUntil) - Date.now();
+    if (remaining > 0) return remaining;
+    delete all[id];
+    writeLoginGuard(all);
+    return 0;
+  }
+
+  function registerLoginFailure(id) {
+    if (!id) return { locked: false, remaining: 0, attemptsLeft: LOGIN_MAX_ATTEMPTS };
+    const all = readLoginGuard();
+    const now = Date.now();
+    const prev = all[id] && Number(all[id].lockedUntil) <= now ? { fails: 0 } : (all[id] || {});
+    const fails = Math.min((Number(prev.fails) || 0) + 1, LOGIN_MAX_ATTEMPTS);
+    const locked = fails >= LOGIN_MAX_ATTEMPTS;
+    all[id] = locked ? { fails: 0, lockedUntil: now + LOGIN_LOCK_MS } : { fails, lockedUntil: 0 };
+    writeLoginGuard(all);
+    return { locked, remaining: locked ? LOGIN_LOCK_MS : 0, attemptsLeft: Math.max(0, LOGIN_MAX_ATTEMPTS - fails) };
+  }
+
+  function resetLoginFailures(id) {
+    if (!id) return;
+    const all = readLoginGuard();
+    if (all[id]) {
+      delete all[id];
+      writeLoginGuard(all);
+    }
+  }
+
+  function studentGuardId() {
+    const nameEl = $('#loginName');
+    const courseEl = $('#loginCourse');
+    const groupEl = $('#loginGroup');
+    const name = normName(nameEl ? nameEl.value : '');
+    const course = Number(courseEl ? courseEl.value : 0);
+    const group = Number(groupEl ? groupEl.value : 0);
+    if (name.length < 2 || !COURSE_NAMES[course] || !GROUP_NAMES[group]) return '';
+    return accountGuardKey('student', studentEmail(name, course, group));
+  }
+
+  function masterGuardId() {
+    const emailEl = $('#masterEmail');
+    const email = String(emailEl ? emailEl.value : '').trim().toLowerCase();
+    return email ? accountGuardKey('master', email) : '';
+  }
+
+  function updateLoginLockUI(kind) {
+    const isMaster = kind === 'master';
+    const id = isMaster ? masterGuardId() : studentGuardId();
+    const passEl = isMaster ? $('#masterPassword') : $('#loginPassword');
+    const form = isMaster ? $('#masterForm') : $('#loginForm');
+    const submitEl = form ? form.querySelector('button[type="submit"]') : null;
+    const errEl = isMaster ? $('#masterError') : $('#loginError');
+    if (!passEl || !submitEl || !errEl) return;
+    if (loginLockTimers[kind]) {
+      clearTimeout(loginLockTimers[kind]);
+      loginLockTimers[kind] = null;
+    }
+    const remaining = loginLockRemaining(id);
+    if (remaining > 0) {
+      passEl.disabled = true;
+      passEl.value = '';
+      submitEl.disabled = true;
+      errEl.textContent = `Слишком много попыток входа. Ввод пароля заблокирован на ${Math.ceil(remaining / 1000)} с.`;
+      errEl.classList.remove('hidden');
+      loginLockTimers[kind] = setTimeout(() => updateLoginLockUI(kind), 500);
+      return;
+    }
+    passEl.disabled = false;
+    submitEl.disabled = false;
+    if (/^Слишком много попыток входа/.test(errEl.textContent || '')) {
+      errEl.textContent = '';
+      errEl.classList.add('hidden');
+    }
   }
 
   async function fetchProfile(id) {
@@ -896,6 +990,7 @@
     $('#sidebar')?.classList.remove('open');
     closeAllModals();
     ['#loginError', '#regError'].forEach(sel => { const el = $(sel); if (el) { el.textContent = ''; el.classList.add('hidden'); } });
+    updateLoginLockUI('student');
   }
 
   function switchAuthTab(tab) {
@@ -920,7 +1015,6 @@
     const search = $('#libSearch');
     if (search) search.value = '';
     saveUser();
-    if (!sb) store.set('mm_session', { type: 'student', key });
     $('#authScreen').classList.add('hidden');
     $('#app').classList.remove('hidden');
     document.body.classList.remove('master-mode');
@@ -932,7 +1026,6 @@
     state.master = true;
     state.user = null;
     state.userKey = null;
-    if (!sb) store.set('mm_session', { type: 'master' });
     $('#authScreen').classList.add('hidden');
     $('#app').classList.remove('hidden');
     document.body.classList.add('master-mode');
@@ -948,7 +1041,6 @@
       try { await sb.auth.signOut(); } catch (e) { /* ignore */ }
       users = {};
     }
-    try { localStorage.removeItem('mm_session'); } catch (e) { /* ignore */ }
     state.user = null;
     state.userKey = null;
     state.master = false;
@@ -962,6 +1054,7 @@
     switchAuthTab('login');
     $('#loginName').value = '';
     $('#loginPassword').value = '';
+    updateLoginLockUI('student');
     window.scrollTo(0, 0);
   }
 
@@ -987,6 +1080,13 @@
     $('#tabLogin').addEventListener('click', () => switchAuthTab('login'));
     $('#tabRegister').addEventListener('click', () => switchAuthTab('register'));
 
+    ['#loginName', '#loginCourse', '#loginGroup'].forEach(sel => {
+      const el = $(sel);
+      if (!el) return;
+      el.addEventListener('input', () => updateLoginLockUI('student'));
+      el.addEventListener('change', () => updateLoginLockUI('student'));
+    });
+
     $('#loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = $('#loginError');
@@ -997,29 +1097,32 @@
       const pass = $('#loginPassword').value;
       const fail = (msg) => { errEl.textContent = msg; errEl.classList.remove('hidden'); };
       if (name.length < 2) return fail('Введи имя и фамилию, как при регистрации.');
+      if (!COURSE_NAMES[course]) return fail('Выбери курс.');
+      if (!GROUP_NAMES[group]) return fail('Выбери подгруппу.');
       if (!pass) return fail('Введи пароль.');
-      if (sb) {
-        const email = studentEmail(name, course, group);
-        const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
-        if (error) return fail(authErrorMessage(error));
-        try {
-          const profile = await fetchProfile(data.user.id);
-          if (!profile) return fail('Профиль не найден. Зарегистрируйся заново или обратись к мастеру.');
-          if (profile.role === 'master') {
-            await sb.auth.signOut();
-            return fail('Это аккаунт мастера. Войди через «Вход для мастера».');
-          }
-          enterApp(profile.id, profile);
-        } catch (err) {
-          return fail(authErrorMessage(err));
-        }
-        return;
+      const guardId = studentGuardId();
+      if (loginLockRemaining(guardId) > 0) { updateLoginLockUI('student'); return; }
+      if (!sb) return fail('Подключение к базе данных не настроено.');
+      const email = studentEmail(name, course, group);
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+      if (error) {
+        const res = registerLoginFailure(guardId);
+        if (res.locked) { updateLoginLockUI('student'); return; }
+        return fail(`${authErrorMessage(error)} Осталось попыток: ${res.attemptsLeft}.`);
       }
-      const key = keyOf(name, course, group);
-      const found = users[key];
-      if (!found) return fail('Аккаунт не найден. Проверь имя, курс и подгруппу или открой «Регистрация».');
-      if (found.pass !== encPass(pass)) return fail('Неверный пароль. Забыл? Попроси мастера сбросить его.');
-      enterApp(key);
+      resetLoginFailures(guardId);
+      $('#loginPassword').value = '';
+      try {
+        const profile = await fetchProfile(data.user.id);
+        if (!profile) return fail('Профиль не найден. Зарегистрируйся заново или обратись к мастеру.');
+        if (profile.role === 'master') {
+          await sb.auth.signOut();
+          return fail('Это аккаунт мастера. Войди через «Вход для мастера».');
+        }
+        enterApp(profile.id, profile);
+      } catch (err) {
+        return fail(authErrorMessage(err));
+      }
     });
 
     $('#registerForm').addEventListener('submit', async (e) => {
@@ -1038,43 +1141,32 @@
       if (!GROUP_NAMES[group]) return fail('Выбери подгруппу.');
       if (pass.length < 6) return fail('Пароль должен быть не короче 6 символов.');
       if (pass !== pass2) return fail('Пароли не совпадают.');
-      if (sb) {
-        const email = studentEmail(name, course, group);
-        try {
-          const { data, error } = await sb.auth.signUp({
-            email,
-            password: pass,
-            options: { data: { name, course, group } }
-          });
-          if (error) return fail(authErrorMessage(error));
-          if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-            return fail('Это имя уже зарегистрировано в выбранном курсе и подгруппе. Войди или укажи другое имя.');
-          }
-          if (!data.session) {
-            const { error: signErr } = await sb.auth.signInWithPassword({ email, password: pass });
-            if (signErr) return fail(authErrorMessage(signErr));
-          }
-          const { data: sessionData } = await sb.auth.getSession();
-          const uid = (sessionData.session && sessionData.session.user.id) || (data.user && data.user.id);
-          const profile = await fetchProfile(uid);
-          if (!profile) return fail('Не удалось создать профиль. Попробуй ещё раз.');
-          toast(`Добро пожаловать, ${name}! Ты зачислен: ${COURSE_NAMES[course]} · ${GROUP_NAMES[group]}`, 'ok');
-          enterApp(profile.id, profile);
-        } catch (err) {
-          return fail(authErrorMessage(err));
+      if (!sb) return fail('Подключение к базе данных не настроено.');
+      const email = studentEmail(name, course, group);
+      try {
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password: pass,
+          options: { data: { name, course, group } }
+        });
+        if (error) return fail(authErrorMessage(error));
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          return fail('Это имя уже зарегистрировано в выбранном курсе и подгруппе. Войди или укажи другое имя.');
         }
-        return;
+        if (!data.session) {
+          const { error: signErr } = await sb.auth.signInWithPassword({ email, password: pass });
+          if (signErr) return fail(authErrorMessage(signErr));
+        }
+        const { data: sessionData } = await sb.auth.getSession();
+        const uid = (sessionData.session && sessionData.session.user.id) || (data.user && data.user.id);
+        const profile = await fetchProfile(uid);
+        if (!profile) return fail('Не удалось создать профиль. Попробуй ещё раз.');
+        resetLoginFailures(accountGuardKey('student', email));
+        toast(`Добро пожаловать, ${name}! Ты зачислен: ${COURSE_NAMES[course]} · ${GROUP_NAMES[group]}`, 'ok');
+        enterApp(profile.id, profile);
+      } catch (err) {
+        return fail(authErrorMessage(err));
       }
-      const key = keyOf(name, course, group);
-      if (users[key]) return fail('Это имя уже зарегистрировано в выбранном курсе и подгруппе. Войди или укажи другое имя.');
-      const now = new Date().toISOString();
-      users[key] = normalizeUser({
-        name, course, group, pass: encPass(pass), createdAt: now, lastLogin: now,
-        progress: { passed: [], gameBest: 0, gamePlays: 0, examBest: null, examGrade: null, read: [], projects: [], seenNews: null, seenHw: null, gameTainted: false }
-      });
-      saveUsers();
-      toast(`Добро пожаловать, ${name}! Ты зачислен: ${COURSE_NAMES[course]} · ${GROUP_NAMES[group]}`, 'ok');
-      enterApp(key);
     });
 
     $('#logoutBtn').addEventListener('click', logout);
@@ -1790,19 +1882,14 @@
       if (newPass.length < 6) return fail('Новый пароль должен быть не короче 6 символов.');
       if (newPass !== repeat) return fail('Новый пароль и повтор не совпадают.');
       if (newPass === oldPass) return fail('Новый пароль должен отличаться от старого.');
-      if (sb) {
-        const { data: userData } = await sb.auth.getUser();
-        const email = userData.user && userData.user.email;
-        if (!email) return fail('Сессия истекла. Войди заново.');
-        const { error: verifyErr } = await sb.auth.signInWithPassword({ email, password: oldPass });
-        if (verifyErr) return fail('Старый пароль неверный.');
-        const { error: updateErr } = await sb.auth.updateUser({ password: newPass });
-        if (updateErr) return fail(authErrorMessage(updateErr));
-      } else {
-        if (state.user.pass !== encPass(oldPass)) return fail('Старый пароль неверный.');
-        state.user.pass = encPass(newPass);
-        saveUser();
-      }
+      if (!sb) return fail('Подключение к базе данных не настроено.');
+      const { data: userData } = await sb.auth.getUser();
+      const email = userData.user && userData.user.email;
+      if (!email) return fail('Сессия истекла. Войди заново.');
+      const { error: verifyErr } = await sb.auth.signInWithPassword({ email, password: oldPass });
+      if (verifyErr) return fail('Старый пароль неверный.');
+      const { error: updateErr } = await sb.auth.updateUser({ password: newPass });
+      if (updateErr) return fail(authErrorMessage(updateErr));
       okEl.textContent = 'Пароль изменён. Запомни его!';
       okEl.classList.remove('hidden');
       $('#pwdOld').value = '';
@@ -2217,17 +2304,13 @@
       const target = $('#hwTarget').value;
       const deadline = $('#hwDeadline').value;
       if (text.length < 2) { toast('Напиши, что задано.', 'warn'); return; }
-      if (sb) {
-        const { data, error } = await sb.from('homework')
-          .insert({ target, text, deadline: deadline || null })
-          .select()
-          .single();
-        if (error) { toast('Не удалось выдать ДЗ: ' + error.message, 'warn'); return; }
-        hwList.unshift({ ...data, deadline: data.deadline || '' });
-      } else {
-        hwList.unshift({ id: 'hw' + Date.now(), target, text, deadline, at: new Date().toISOString() });
-        saveHw();
-      }
+      if (!sb) { toast('Подключение к базе данных не настроено.', 'warn'); return; }
+      const { data, error } = await sb.from('homework')
+        .insert({ target, text, deadline: deadline || null })
+        .select()
+        .single();
+      if (error) { toast('Не удалось выдать ДЗ: ' + error.message, 'warn'); return; }
+      hwList.unshift({ ...data, deadline: data.deadline || '' });
       $('#hwTitle').value = '';
       $('#hwDeadline').value = '';
       toast(`ДЗ выдано: ${targetLabel(target)}`, 'ok');
@@ -2239,17 +2322,13 @@
       const target = $('#newsTarget').value;
       if (text.length < 2) { toast('Напиши текст уведомления.', 'warn'); return; }
       const title = titleRaw || 'Сообщение от мастера';
-      if (sb) {
-        const { data, error } = await sb.from('news')
-          .insert({ target, title, text })
-          .select()
-          .single();
-        if (error) { toast('Не удалось отправить уведомление: ' + error.message, 'warn'); return; }
-        news.unshift(data);
-      } else {
-        news.unshift({ id: 'n' + Date.now(), target, title, text, at: new Date().toISOString() });
-        saveNews();
-      }
+      if (!sb) { toast('Подключение к базе данных не настроено.', 'warn'); return; }
+      const { data, error } = await sb.from('news')
+        .insert({ target, title, text })
+        .select()
+        .single();
+      if (error) { toast('Не удалось отправить уведомление: ' + error.message, 'warn'); return; }
+      news.unshift(data);
       $('#newsTitle').value = '';
       $('#newsText').value = '';
       toast(`Уведомление отправлено: ${targetLabel(target)}`, 'ok');
@@ -2260,8 +2339,15 @@
     if (state.master) { toast('Ты уже в панели мастера', 'ok'); return; }
     $('#masterError').classList.add('hidden');
     $('#masterPassword').value = '';
+    updateLoginLockUI('master');
     openModal('#masterModal');
-    setTimeout(() => { const el = $('#masterPassword'); if (el) el.focus(); }, 60);
+    setTimeout(() => {
+      const emailEl = $('#masterEmail');
+      const passEl = $('#masterPassword');
+      if (emailEl && !emailEl.value.trim()) emailEl.focus();
+      else if (passEl && !passEl.disabled) passEl.focus();
+      else if (emailEl) emailEl.focus();
+    }, 60);
   }
   /* =====================================================
      ФОРМА ПРОЕКТА, ИГРА, ГЛОБАЛЬНЫЕ СОБЫТИЯ
@@ -2414,20 +2500,15 @@
 
       const resetBtn = t.closest('[data-reset-key]');
       if (resetBtn) {
+        if (!sb) { toast('Подключение к базе данных не настроено.', 'warn'); return; }
         const key = resetBtn.dataset.resetKey;
-        if (sb) {
-          resetBtn.disabled = true;
-          const { error } = await sb.rpc('reset_student_password', { target_id: key });
-          resetBtn.disabled = false;
-          if (error) {
-            toast('Не удалось сбросить пароль: ' + error.message, 'warn');
-          } else {
-            toast(`Пароль ученика ${users[key] ? users[key].name : ''} сброшен на 123456`, 'ok');
-          }
-        } else if (users[key]) {
-          users[key].pass = encPass('123456');
-          saveUsers();
-          toast(`Пароль ученика ${users[key].name} сброшен на 123456`, 'ok');
+        resetBtn.disabled = true;
+        const { error } = await sb.rpc('reset_student_password', { target_id: key });
+        resetBtn.disabled = false;
+        if (error) {
+          toast('Не удалось сбросить пароль: ' + error.message, 'warn');
+        } else {
+          toast(`Пароль ученика ${users[key] ? users[key].name : ''} сброшен на 123456`, 'ok');
         }
         return;
       }
@@ -2491,37 +2572,45 @@
     $('#masterModalClose').addEventListener('click', () => closeModal('#masterModal'));
     $('#masterLink').addEventListener('click', openMasterModal);
     $('#appMasterLink').addEventListener('click', openMasterModal);
+    const masterEmailEl = $('#masterEmail');
+    if (masterEmailEl) masterEmailEl.addEventListener('input', () => updateLoginLockUI('master'));
 
     $('#masterForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const val = $('#masterPassword').value;
+      const emailEl = $('#masterEmail');
+      const passEl = $('#masterPassword');
+      const email = String(emailEl ? emailEl.value : '').trim().toLowerCase();
+      const pass = passEl ? passEl.value : '';
       const err = $('#masterError');
       const fail = (msg) => { err.textContent = msg; err.classList.remove('hidden'); };
-      if (sb) {
-        const { data, error } = await sb.auth.signInWithPassword({ email: MASTER_EMAIL, password: val.trim() });
-        if (error) return fail(masterErrorMessage(error));
-        try {
-          const profile = await fetchProfile(data.user.id);
-          if (!profile || profile.role !== 'master') {
-            await sb.auth.signOut();
-            return fail('У этого аккаунта нет прав мастера.');
-          }
-          await loadSupabaseStudents();
-          await loadSupabaseContent();
-          err.classList.add('hidden');
-          closeModal('#masterModal');
-          enterMaster();
-          toast('Панель мастера открыта', 'ok');
-        } catch (loadErr) {
-          return fail('Не удалось загрузить данные: ' + authErrorMessage(loadErr));
-        }
-        return;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Введи email мастера.');
+      if (!pass) return fail('Введи пароль мастера.');
+      const guardId = masterGuardId();
+      if (loginLockRemaining(guardId) > 0) { updateLoginLockUI('master'); return; }
+      if (!sb) return fail('Подключение к базе данных не настроено.');
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+      if (error) {
+        const res = registerLoginFailure(guardId);
+        if (res.locked) { updateLoginLockUI('master'); return; }
+        return fail(`${masterErrorMessage(error)} Осталось попыток: ${res.attemptsLeft}.`);
       }
-      if (val.trim() !== MASTER_PASSWORD) return fail('Неверный пароль мастера.');
-      err.classList.add('hidden');
-      closeModal('#masterModal');
-      enterMaster();
-      toast('Панель мастера открыта', 'ok');
+      resetLoginFailures(guardId);
+      if (passEl) passEl.value = '';
+      try {
+        const profile = await fetchProfile(data.user.id);
+        if (!profile || profile.role !== 'master') {
+          await sb.auth.signOut();
+          return fail('У этого аккаунта нет прав мастера.');
+        }
+        await loadSupabaseStudents();
+        await loadSupabaseContent();
+        err.classList.add('hidden');
+        closeModal('#masterModal');
+        enterMaster();
+        toast('Панель мастера открыта', 'ok');
+      } catch (loadErr) {
+        return fail('Не удалось загрузить данные: ' + authErrorMessage(loadErr));
+      }
     });
   }
 
@@ -2535,29 +2624,32 @@
     bindGlobal();
 
     if (sb) {
-      try { await loadSupabaseContent(); } catch (e) { console.warn(e); }
-      try {
-        const { data: { session } } = await sb.auth.getSession();
-        if (session) {
-          const profile = await fetchProfile(session.user.id);
-          if (profile && profile.role === 'master') {
-            await loadSupabaseStudents();
-            enterMaster();
-            return;
-          }
-          if (profile) { enterApp(profile.id, profile); return; }
-        }
-      } catch (e) {
-        console.warn(e);
-      }
+      ['mm_users', 'mm_news', 'mm_hw', 'mm_session'].forEach(key => {
+        try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+      });
+    }
+
+    if (!sb) {
       showAuth();
       switchAuthTab('login');
       return;
     }
 
-    const sess = store.get('mm_session', null);
-    if (sess && sess.type === 'master') { enterMaster(); return; }
-    if (sess && sess.type === 'student' && sess.key && users[sess.key]) { enterApp(sess.key); return; }
+    try { await loadSupabaseContent(); } catch (e) { console.warn(e); }
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) {
+        const profile = await fetchProfile(session.user.id);
+        if (profile && profile.role === 'master') {
+          await loadSupabaseStudents();
+          enterMaster();
+          return;
+        }
+        if (profile) { enterApp(profile.id, profile); return; }
+      }
+    } catch (e) {
+      console.warn(e);
+    }
     showAuth();
     switchAuthTab('login');
   }
