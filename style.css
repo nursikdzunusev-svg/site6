@@ -91,7 +91,7 @@ h1, h2, h3, h4, p { margin-top: 0; }
 .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
 /* ---------- Controls ---------- */
-input[type="text"], input[type="password"], input[type="search"], input[type="date"], select, textarea {
+input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="date"], select, textarea {
   width: 100%;
   background: var(--card);
   border: 1px solid var(--line);
@@ -102,7 +102,7 @@ input[type="text"], input[type="password"], input[type="search"], input[type="da
   color: var(--ink);
 }
 input::placeholder, textarea::placeholder { color: #9aa8a1; }
-input[type="text"]:focus, input[type="password"]:focus, input[type="search"]:focus, input[type="date"]:focus, select:focus, textarea:focus {
+input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focus, input[type="search"]:focus, input[type="date"]:focus, select:focus, textarea:focus {
   border-color: var(--green);
   box-shadow: 0 0 0 3px rgba(23, 105, 77, .12);
 }
