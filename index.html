@@ -3,12 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#081811">
+  <meta name="theme-color" content="#000000">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://qaroqanezdkmczzvusvt.supabase.co wss://qaroqanezdkmczzvusvt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>ТехноАкадемия — мастерская мехатроники</title>
+  <meta name="description" content="ТехноАкадемия — образовательная платформа по мехатронике: Arduino, электрические схемы, 3D-печать, проекты и подготовка к мини-экзамену.">
+  <meta property="og:title" content="ТехноАкадемия — мастерская мехатроники">
+  <meta property="og:description" content="Изучай мехатронику шаг за шагом: понятная теория, электрические схемы, Arduino, 3D-печать и собственные проекты.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://nursikdzunusev-svg.github.io/site6/">
+  <meta property="og:locale" content="ru_RU">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://nursikdzunusev-svg.github.io/site6/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23ff7a2f' stroke-width='1.5'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -49,7 +58,10 @@
 </svg>
 
 <!-- ================= AUTH SCREEN ================= -->
+<canvas id="cosmos" aria-hidden="true"></canvas>
 <div id="authScreen" class="login-screen">
+  <button class="theme-fab" id="authThemeToggle" type="button" aria-label="Сменить тему" title="Сменить тему">☀</button>
+  <button class="theme-fab perf-fab" id="authPerfToggle" type="button" aria-label="Лёгкий режим выключен" aria-pressed="false" title="Лёгкий режим выключен" style="right:auto;left:24px;width:38px;height:38px;font-size:13px">⚡</button>
   <div class="login-card">
     <div class="logo-mark">Т<span>+</span></div>
     <p class="overline">ОБРАЗОВАТЕЛЬНАЯ ПЛАТФОРМА</p>
@@ -174,6 +186,7 @@
 
       <div class="profile">
         <button id="themeToggle" class="theme-btn" type="button" title="Сменить тему">🌙</button>
+        <button id="perfToggle" class="perf-btn" type="button" aria-label="Лёгкий режим выключен" aria-pressed="false" title="Лёгкий режим выключен">⚡</button>
         <button class="icon-btn student-only" id="notifBtn" type="button" aria-label="Уведомления">
           <svg class="ic"><use href="#ic-bell"/></svg>
           <span id="notifBadge" class="badge-dot hidden"></span>
@@ -225,7 +238,7 @@
 
       <div class="section-head">
         <div><p class="overline">БЫСТРЫЙ СТАРТ</p><h2>Практика и инструменты</h2></div>
-        <span class="subtle" id="quickLibCount">45 статей со схемами</span>
+        <span class="subtle" id="quickLibCount">52 статьи со схемами</span>
       </div>
       <div class="quick-grid">
         <button class="quick-card" type="button" data-action="start">
@@ -662,9 +675,9 @@
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js" integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena" crossorigin="anonymous"></script>
-<script src="supabase-config.js"></script>
-<script src="theory-extra.js"></script>
-<script src="script.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js" integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena" crossorigin="anonymous" defer></script>
+<script src="supabase-config.js" defer></script>
+<script src="cosmos.js" defer></script>
+<script src="script.js" defer></script>
 </body>
 </html>

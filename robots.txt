@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://nursikdzunusev-svg.github.io/site6/sitemap.xml
